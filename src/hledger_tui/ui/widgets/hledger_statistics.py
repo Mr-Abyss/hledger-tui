@@ -1,6 +1,6 @@
 import os
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from textual.app import ComposeResult
 from textual.containers import Horizontal, VerticalScroll
@@ -8,7 +8,7 @@ from textual.widget import Widget
 from textual.widgets import Static
 from typing_extensions import override
 
-from hledger_tui.core.subprocess_executor import SubprocessExecutor
+from hledger_tui.core.service import ShellHLedgerBackend
 
 
 class HLedgerStatistics(Widget):
@@ -42,7 +42,6 @@ class HLedgerStatistics(Widget):
             id=id,
             classes=classes,
         )
-        self.executor = SubprocessExecutor()
 
     @override
     def compose(self) -> ComposeResult:
@@ -197,26 +196,15 @@ class HLedgerStatistics(Widget):
             days: If specified, only count transactions from the last N days.
         """
         try:
-            from datetime import datetime, timedelta
-
             # Get all transactions with their status
             # Unmarked transactions don't have ! or * status
-            cmd = ["hledger", "print"]
+            kwargs = {}
             if days is not None:
                 # Calculate the date range
-                end_date = datetime.now()
-                start_date = end_date - timedelta(days=days)
-                cmd.extend(["--begin", start_date.strftime("%Y-%m-%d")])
+                start_date = datetime.now() - timedelta(days=days)
+                kwargs["begin"] = start_date.strftime("%Y-%m-%d")
 
-            result = self.executor.run(
-                cmd,
-                check=False,
-            )
-
-            if result.returncode != 0:
-                return None
-
-            output = result.stdout
+            output = ShellHLedgerBackend().print(**kwargs)
             lines = output.split("\n")
 
             unmarked = 0

@@ -11,6 +11,7 @@ class MockHLedgerBackend(HLedgerBackend):
     def __init__(self):
         self.balance_calls = []
         self.register_calls = []
+        self.print_calls = []
         self.stats_calls = []
         self.files_calls = []
         self.accounts_calls = []
@@ -29,6 +30,17 @@ expenses:entertainment,€ 75.00"""
         return """txnidx,date,description,account,amount,total
 1,2024-01-01,Grocery Store,expenses:food,€ 50.00,€ 50.00
 1,2024-01-01,Grocery Store,assets:checking,€ -50.00,€ -50.00"""
+
+    def print(self, **kwargs) -> str:
+        self.print_calls.append(kwargs)
+        return """2024-01-01 * Grocery Store
+    expenses:food  € 50.00
+    assets:checking
+
+2024-01-02 Bakery
+    expenses:food  € 5.00
+    assets:checking
+"""
 
     def stats(self) -> str:
         self.stats_calls.append(True)

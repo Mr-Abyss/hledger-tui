@@ -15,7 +15,7 @@ from hledger_tui.core.models import (
     Transaction,
 )
 from hledger_tui.core.period import HLedgerPeriod
-from hledger_tui.core.subprocess_executor import HLedgerCommand, SubprocessExecutor
+from hledger_tui.core.subprocess_executor import SubprocessExecutor
 
 
 class HLedgerBackend(ABC):
@@ -32,6 +32,11 @@ class HLedgerBackend(ABC):
     @abstractmethod
     def register(self, queries: List[str], **kwargs) -> str:
         """Execute 'hledger register' and return raw output."""
+        pass
+
+    @abstractmethod
+    def print(self, **kwargs) -> str:
+        """Execute 'hledger print' and return raw output."""
         pass
 
     @abstractmethod
@@ -61,40 +66,34 @@ class HLedgerBackend(ABC):
 
 
 class ShellHLedgerBackend(HLedgerBackend):
-    """HLedger backend implementation using subprocess for cross-platform support."""
+    """HLedger backend implementation running the hledger executable via subprocess."""
 
     def __init__(self):
-        """Initialize the backend with a subprocess executor."""
         self.executor = SubprocessExecutor()
-        self.hledger = HLedgerCommand(self.executor)
 
     def balance(self, queries: List[str], **kwargs) -> str:
-        """Execute 'hledger balance' and return raw output."""
-        return self.hledger.balance(queries, **kwargs)
+        return self.executor.run(["hledger", "balance", *queries], **kwargs)
 
     def register(self, queries: List[str], **kwargs) -> str:
-        """Execute 'hledger register' and return raw output."""
-        return self.hledger.register(queries, **kwargs)
+        return self.executor.run(["hledger", "register", *queries], **kwargs)
+
+    def print(self, **kwargs) -> str:
+        return self.executor.run(["hledger", "print"], **kwargs)
 
     def stats(self) -> str:
-        """Execute 'hledger stats' and return raw output."""
-        return self.hledger.stats(_tty_out=False).strip()
+        return self.executor.run(["hledger", "stats"]).strip()
 
     def files(self) -> str:
-        """Execute 'hledger files' and return raw output."""
-        return self.hledger.files(_tty_out=False).strip()
+        return self.executor.run(["hledger", "files"]).strip()
 
     def accounts(self, queries: List[str]) -> str:
-        """Execute 'hledger accounts' and return raw output."""
-        return self.hledger.accounts(queries)
+        return self.executor.run(["hledger", "accounts", *queries])
 
     def tags(self, **kwargs) -> str:
-        """Execute 'hledger tags' and return raw output."""
-        return self.hledger.tags(**kwargs)
+        return self.executor.run(["hledger", "tags"], **kwargs)
 
     def commodities(self, **kwargs) -> str:
-        """Execute 'hledger commodities' and return raw output."""
-        return self.hledger.commodities(_tty_out=False, **kwargs).strip()
+        return self.executor.run(["hledger", "commodities"], **kwargs).strip()
 
 
 class HLedger:
@@ -137,10 +136,10 @@ class HLedger:
 
     @staticmethod
     def _parse_extra_options(options: List[str]) -> dict:
-        """Parse extra command-line options into sh library kwargs format.
+        """Parse extra command-line options into backend keyword arguments.
 
         Converts command-line style arguments like '--cost' or '--depth 3' into
-        keyword arguments compatible with the sh library. Follows sh conventions:
+        keyword arguments, which SubprocessExecutor renders back into flags:
         - Replace dashes with underscores: '--no-total' becomes 'no_total'
         - Boolean flags (no value): set to True
         - Key-value pairs: extract value
@@ -154,7 +153,7 @@ class HLedger:
             options: List of command-line arguments (e.g., ['--cost', '--depth', '3'])
 
         Returns:
-            Dictionary of keyword arguments for sh library
+            Dictionary of keyword arguments for the backend
 
         Examples:
             ['--cost'] -> {'cost': True}
@@ -258,7 +257,6 @@ class HLedger:
             "monthly": self.period.subdivision == "monthly",
             "quarterly": self.period.subdivision == "quarterly",
             "yearly": self.period.subdivision == "yearly",
-            "_tty_out": False,
             **self._get_currency_conversion_kwargs(),
         }
         # Only add period if it's not None (all time)
@@ -313,7 +311,6 @@ class HLedger:
             "depth": self.depth,
             "no_total": True,
             "output_format": "csv",
-            "_tty_out": False,
             **self._get_currency_conversion_kwargs(),
         }
         # Only add period if it's not None (all time)
@@ -347,7 +344,6 @@ class HLedger:
             "depth": self.depth,
             "no_total": True,
             "output_format": "csv",
-            "_tty_out": False,
             **self._get_currency_conversion_kwargs(),
         }
         # Apply extra options (these can override defaults per "last wins" behavior)
@@ -396,7 +392,6 @@ class HLedger:
             "monthly": self.period.subdivision == "monthly",
             "quarterly": self.period.subdivision == "quarterly",
             "yearly": self.period.subdivision == "yearly",
-            "_tty_out": False,
             **self._get_currency_conversion_kwargs(),
         }
         # Only add period if it's not None (all time)
@@ -501,7 +496,6 @@ class HLedger:
         """
         # Build hledger command arguments
         hledger_args = {
-            "_tty_out": False,
             "output_format": "csv",
             **self._get_currency_conversion_kwargs(),
         }

@@ -43,6 +43,8 @@ A beautiful, keyboard-driven terminal UI for viewing and analyzing your [hledger
 - **hledger** >= 1.25 installed and available on your PATH
 - **LEDGER_FILE** environment variable or `-f`/`--file` flag specifying your hledger journal file
 
+**Windows** is supported. Install [hledger](https://hledger.org/install.html) so that `hledger` is on your `PATH`, and use a terminal that renders Unicode (such as Windows Terminal). hledger-tui runs `hledger` directly and reads its output as UTF-8.
+
 ## 💾 Installation
 
 ```bash

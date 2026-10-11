@@ -59,7 +59,7 @@ coverage:
 venv:
     @echo "Activating virtual environment..."
     @uv sync --all-groups
-    @. .venv/Scripts/activate 2>/dev/null || . .venv/bin/activate; exec "$SHELL" -i
+    @. .venv/bin/activate; exec "$SHELL" -i
 
 # ============================================================================
 # Build & Package
